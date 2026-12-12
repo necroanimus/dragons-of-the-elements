@@ -16,7 +16,7 @@ export default async function HomePage() {
 
   return (
     <Shell user={user}>
-      <section className="hero">
+      <section className="hero hero-art" aria-label="Four elemental dragons circling the glowing Tree of the Granted">
         <Mark size={84} />
         <p className="eyebrow">Charles Fuentes · a homebrew of chakra and essence</p>
         <h1>Dragons of the Elements</h1>

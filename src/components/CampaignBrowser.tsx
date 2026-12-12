@@ -115,6 +115,7 @@ export function CampaignBrowser({
           {shownOfficial.map((tale) => (
             <article key={tale.id} className="tale-card">
               <span className={`stripe ${tale.accent}`} />
+              <div className={`tale-art art-${tale.accent}`} aria-hidden="true" />
               <p className="eyebrow">{tale.eyebrow}</p>
               <UnlimitedBadge campaignType={tale.campaignType} universe={tale.universe} />
               <h3>{tale.title}</h3>
@@ -144,6 +145,7 @@ export function CampaignBrowser({
           {shownOpen.map((tale) => (
             <article key={tale.id} className="tale-card">
               <span className={`stripe ${tale.accent}`} />
+              <div className={`tale-art art-${tale.accent}`} aria-hidden="true" />
               <p className="eyebrow">{tale.eyebrow}</p>
               <UnlimitedBadge campaignType={tale.campaignType} universe={tale.universe} />
               <h3>{tale.title}</h3>
@@ -166,6 +168,7 @@ export function CampaignBrowser({
           {shownMine.map((tale) => (
             <article key={tale.id} className="tale-card">
               <span className={`stripe ${tale.accent}`} />
+              <div className={`tale-art art-${tale.accent}`} aria-hidden="true" />
               <p className="eyebrow">{tale.visibility === "public" ? "Public premise" : "Your chronicle"}</p>
               <UnlimitedBadge campaignType={tale.campaignType} universe={tale.universe} />
               <h3>{tale.title}</h3>

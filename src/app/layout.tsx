@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cinzel, Outfit, Spectral } from "next/font/google";
 import "./globals.css";
+import { MusicPlayer } from "@/components/MusicPlayer";
 
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 const cinzel = Cinzel({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-cinzel" });
@@ -25,7 +26,10 @@ export const dynamic = "force-dynamic";
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${outfit.variable} ${cinzel.variable} ${spectral.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <MusicPlayer />
+      </body>
     </html>
   );
 }
