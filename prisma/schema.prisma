@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// A player. Phase 2 memberships and Phase 3 tabletops hang off this same user.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  displayName  String
+  passwordHash String
+  bio          String   @default("")
+  createdAt    DateTime @default(now())
+
+  campaigns      Campaign[]        @relation("CampaignOwner")
+  characters     Character[]
+  feedEvents     FeedEvent[]
+  libraryEntries LibraryEntry[]
+  gatherings  Gathering[]       @relation("GatheringOwner")
+  memberships GatheringMember[]
+  tabletops   Tabletop[]
+}
+
+/// A chronicle.
+/// kind = "template" is a premise people may begin (official seeds, or a public sharing later).
+/// kind = "play" is one user's session: messages, summary, and character state belong to them.
+model Campaign {
+  id       String @id @default(cuid())
+  ownerId  String
+  owner    User   @relation("CampaignOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  /// template | play
+  kind     String @default("play")
+  sourceId String?
+  source   Campaign?  @relation("CampaignFork", fields: [sourceId], references: [id], onDelete: SetNull)
+  forks    Campaign[] @relation("CampaignFork")
+
+  slug          String? @unique
+  title         String
+  setting       String
+  premise       String
+  tone          String
+  gmInstruction String  @default("")
+  /// dote | unlimited. Existing rows default to the canon game.
+  campaignType  String  @default("dote")
+  /// Franchise name for Unlimited campaigns. Empty for canon DoTE.
+  universe      String  @default("")
+  /// dnd | narrative | custom. Existing rows default to DoTE D&D homebrew.
+  rulesStyle    String  @default("dnd")
+  /// Free-text style used when rulesStyle is custom.
+  rulesCustom   String  @default("")
+  /// private | public | official
+  visibility    String  @default("private")
+  /// Hand-authored first scene, used when a model reply is unusable.
+  opening       String  @default("")
+
+  /// Rolling prose memory. The full transcript lives in Message rows.
+  summary        String @default("")
+  /// JSON CharacterState: location, time, hp note, conditions, npcs, threads, beat.
+  characterState String @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages       Message[]
+  characters     Character[]
+  feedEvents     FeedEvent[]
+  tabletops      Tabletop[]
+  libraryEntries LibraryEntry[]
+
+  @@index([ownerId, kind])
+  @@index([visibility, kind])
+  @@index([sourceId])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  /// user | assistant | dice | system
+  role       String
+  content    String
+  /// JSON. Assistant messages record which provider spoke. Dice messages record the rolls.
+  meta       String   @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+}
+
+/// Shared memory for retrieval. Private rows stay in the owner's chronicle.
+/// Public rows can be retrieved by other campaigns and are the only ones shown on the Face.
+model LibraryEntry {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaignId String?
+  campaign   Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  /// adventure | synopsis | memory | dialogue | choice | document
+  kind       String
+  /// public | private
+  visibility String    @default("private")
+  title      String    @default("")
+  body       String
+  /// JSON number array from a local embedding model, or empty when keyword search is used.
+  embedding  String    @default("")
+  sourceName String    @default("")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([campaignId, kind])
+  @@index([visibility, createdAt])
+  @@index([userId, createdAt])
+}
+
+/// One sheet per player per chronicle. The same person can have many souls across campaigns.
+model Character {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  name    String
+  concept String
+  focus   String
+
+  strength      Int @default(10)
+  dexterity     Int @default(10)
+  constitution  Int @default(10)
+  faith         Int @default(10)
+  wisdom        Int @default(10)
+  incandescence Int @default(10)
+  intelligence  Int @default(10)
+  soulMatrix    Int @default(10)
+  atherium      Int @default(10)
+
+  level  Int    @default(1)
+  hp     Int    @default(12)
+  maxHp  Int    @default(12)
+  ac     Int    @default(12)
+  notes  String @default("")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tokens GridToken[]
+
+  @@unique([userId, campaignId])
+  @@index([userId])
+}
+
+model FeedEvent {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaignId  String?
+  campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  characterId String?
+  /// campaign_created | character_created | scene
+  kind        String
+  title       String
+  body        String
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Phase 2 — a Discord-like server. Places are dimensions, Abraham's Palace, or player-made rooms.
+/// No Phase 1 route writes these. The page is a coming-soon placeholder.
+model Gathering {
+  id          String   @id @default(cuid())
+  ownerId     String
+  owner       User     @relation("GatheringOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  description String   @default("")
+  createdAt   DateTime @default(now())
+
+  places  Place[]
+  members GatheringMember[]
+}
+
+model GatheringMember {
+  id          String    @id @default(cuid())
+  gatheringId String
+  gathering   Gathering @relation(fields: [gatheringId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// owner | player | storyteller
+  role        String    @default("player")
+
+  @@unique([gatheringId, userId])
+}
+
+model Place {
+  id          String    @id @default(cuid())
+  gatheringId String
+  gathering   Gathering @relation(fields: [gatheringId], references: [id], onDelete: Cascade)
+  name        String
+  /// dimension | palace | user
+  kind        String
+  realm       String    @default("")
+  description String    @default("")
+  parentId    String?
+  parent      Place?    @relation("PlaceTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Place[]   @relation("PlaceTree")
+}
+
+/// Phase 3 — a Roll20-like combat grid attached to a user and, optionally, a chronicle.
+model Tabletop {
+  id         String    @id @default(cuid())
+  ownerId    String
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  campaignId String?
+  campaign   Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  name       String
+  gridWidth  Int       @default(20)
+  gridHeight Int       @default(20)
+  createdAt  DateTime  @default(now())
+
+  tokens GridToken[]
+}
+
+model GridToken {
+  id          String     @id @default(cuid())
+  tabletopId  String
+  tabletop    Tabletop   @relation(fields: [tabletopId], references: [id], onDelete: Cascade)
+  characterId String?
+  character   Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
+  name        String
+  x           Int        @default(0)
+  y           Int        @default(0)
+  color       String     @default("#e4c27a")
+}
