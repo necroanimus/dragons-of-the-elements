@@ -111,8 +111,9 @@ async function fetchImage(url: string, timeoutMs: number) {
 
 async function pollinations(prompt: string) {
   const text = encodeURIComponent(`${prompt}, ${STYLE_SUFFIX}`.slice(0, 900));
-  // The free keyless service is busy at times, so try the default model and then two others.
-  const variants = ["", "&model=flux", "&model=turbo"];
+  // The free keyless service is busy at times (HTTP 503), so try the default model a few times.
+  // Other models answer HTTP 402 (paid), so they are never used.
+  const variants = ["", "", ""];
   let lastError: unknown = new Error("no attempt");
   for (const [index, variant] of variants.entries()) {
     const seed = Math.floor(Math.random() * 1_000_000);
@@ -121,7 +122,7 @@ async function pollinations(prompt: string) {
     } catch (error) {
       lastError = error;
       console.info(`[scene] Pollinations attempt ${index + 1} failed (${error instanceof Error ? error.message.slice(0, 80) : "failed"})`);
-      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await new Promise((resolve) => setTimeout(resolve, 3500));
     }
   }
   throw lastError;
