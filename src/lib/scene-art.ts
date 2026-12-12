@@ -110,9 +110,21 @@ async function fetchImage(url: string, timeoutMs: number) {
 }
 
 async function pollinations(prompt: string) {
-  const seed = Math.floor(Math.random() * 1_000_000);
   const text = encodeURIComponent(`${prompt}, ${STYLE_SUFFIX}`.slice(0, 900));
-  return fetchImage(`https://image.pollinations.ai/prompt/${text}?width=768&height=512&nologo=true&seed=${seed}`, 80_000);
+  // The free keyless service is busy at times, so try the default model and then two others.
+  const variants = ["", "&model=flux", "&model=turbo"];
+  let lastError: unknown = new Error("no attempt");
+  for (const [index, variant] of variants.entries()) {
+    const seed = Math.floor(Math.random() * 1_000_000);
+    try {
+      return await fetchImage(`https://image.pollinations.ai/prompt/${text}?width=768&height=512&nologo=true&seed=${seed}${variant}`, 35_000);
+    } catch (error) {
+      lastError = error;
+      console.info(`[scene] Pollinations attempt ${index + 1} failed (${error instanceof Error ? error.message.slice(0, 80) : "failed"})`);
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+    }
+  }
+  throw lastError;
 }
 
 type OpenverseHit = {
