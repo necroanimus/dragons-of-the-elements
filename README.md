@@ -128,3 +128,7 @@ A `Campaign` is either a `template` (a premise you may begin) or a `play` (one u
 ## Game knowledge
 
 `content/gm-reference.md` is the condensed rules and lore the Game Master plays from: the nine chakrah stats, essences, the Gift, combat, the realms of the Tree, and the rule that reality echoes instead of punishing. The live prompt uses a play-sized brief plus excerpts, because a small model stays coherent with a short prompt. The generosity rules in that brief win if an older line disagrees: no permanent death, no game over, no forced choices.
+
+## Live site
+
+Hosted free on [Railway](https://railway.app): https://web-production-76b09191.up.railway.app
